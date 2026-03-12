@@ -1,0 +1,1 @@
+No phishing emails detected in the scanned sample.

@@ -1,0 +1,22 @@
+# No Code Chatbot using SendPulse
+
+1. Go to https://sendpulse.com/ and create an account.
+2. Once you have an account, navigate to the website builder section.
+3. Choose a template, either a website or a mobile landing page.
+4. Customize the template to fit your needs, including adding a chatbot widget.
+5. Publish your website.
+
+6. To set up the chatbot, go to the chatbot section in SendPulse.
+7. Create a new chatbot and click on Add Bot.
+8. Choose the platform you want to use for your chatbot (in our case, we will use the website).
+9. Follow the instructions to connect your chatbot to your website.
+10. Once your chatbot is connected, you can start customizing its responses and behavior.
+
+11. Navigate to Flows and create a new flow for your chatbot.
+12. Use the drag-and-drop interface to design the conversation flow for your chatbot.
+13. You can add different types of messages, such as text, images, buttons, and more.
+14. Set up triggers for your chatbot, such as when a user writes a specific message or clicks a button.
+15. Test your chatbot to ensure it is working correctly.
+
+Once you are satisfied with your chatbot, you can publish it and start engaging with your website visitors!
+# Note: The above steps are a general guide to creating a no-code chatbot using SendPulse. The specific steps may vary based on the platform and features you choose to use. Always refer to the official documentation for the most accurate and up-to-date information.

@@ -1,0 +1,124 @@
+# Sentiment Analysis for Reviews: Using AI to analyze and classify customer opinions
+
+# Steps to Build a Sentiment Analysis Model
+# 1. Collect a dataset of customer reviews with labels (positive/negative/neutral)
+# 2. Preprocess the text (tokenization, stop word removal)
+# 3. Extract features using techniques like TF-IDF or Word Embeddings
+# 4. Train a machine learning model (such as LSTM or BERT) on the data
+# 5. Test the model and evaluate its accuracy using metrics like F1-score
+# 6. Deploy the model and use it to analyze new reviews in real time
+
+import kagglehub
+
+# Download latest version of Amazon product reviews dataset
+path = kagglehub.dataset_download("arhamrumi/amazon-product-reviews")
+print("Path to dataset files:", path)
+
+import pandas as pd
+import numpy as np
+import re
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import classification_report, f1_score
+import os
+from collections import Counter
+import csv
+from tabulate import tabulate
+
+# Find the CSV file in the downloaded dataset
+csv_path = os.path.join(path, 'amazon_product_reviews.csv')
+if not os.path.exists(csv_path):
+    # Try to find any CSV file in the dataset folder
+    for fname in os.listdir(path):
+        if fname.lower().endswith('.csv'):
+            csv_path = os.path.join(path, fname)
+            print(f'Using found CSV file: {fname}')
+            break
+    else:
+        print('No CSV file found in KaggleHub dataset. Please check the dataset contents.')
+        exit(1)
+
+# Load the dataset (adjust column names as needed)
+data = pd.read_csv(csv_path)
+# Preview columns to help user adjust if needed
+print('Columns in dataset:', data.columns.tolist())
+
+# Use 'Text' for review and map 'Score' to sentiment
+# 4-5: positive, 1-2: negative, 3: neutral
+
+def preprocess(text):
+    text = str(text).lower()
+    text = re.sub(r'[^a-zA-Z\s]', '', text)
+    return text
+
+def map_score_to_label(score):
+    if score >= 4:
+        return 'positive'
+    elif score <= 2:
+        return 'negative'
+    else:
+        return 'neutral'
+
+data = data.dropna(subset=['Text', 'Score'])
+data['review'] = data['Text'].apply(preprocess)
+data['label'] = data['Score'].apply(map_score_to_label)
+
+vectorizer = TfidfVectorizer(stop_words='english', max_features=5000)
+X = vectorizer.fit_transform(data['review'])
+y = data['label']
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+model = LogisticRegression(max_iter=200)
+model.fit(X_train, y_train)
+
+preds = model.predict(X_test)
+print(classification_report(y_test, preds))
+print('F1-score:', f1_score(y_test, preds, average='weighted'))
+
+# Extract and save top keywords for each sentiment
+# Get class labels and feature names
+class_labels = model.classes_
+feature_names = vectorizer.get_feature_names_out()
+coefs = model.coef_
+
+# Number of top keywords to extract per sentiment
+TOP_N = 20
+rows = []
+for idx, label in enumerate(class_labels):
+    # Get top positive coefficients (keywords) for this class
+    top_indices = np.argsort(coefs[idx])[::-1][:TOP_N]
+    for i in top_indices:
+        rows.append({'sentiment': label, 'keyword': feature_names[i], 'score': coefs[idx][i]})
+
+# Save to CSV
+csv_file = 'sentiment_keywords.csv'
+with open(csv_file, 'w', newline='') as f:
+    writer = csv.DictWriter(f, fieldnames=['sentiment', 'keyword', 'score'])
+    writer.writeheader()
+    writer.writerows(rows)
+print(f'Top keywords for each sentiment saved to {csv_file}')
+
+# Load the CSV file
+keywords_df = pd.read_csv('sentiment_keywords.csv')
+
+# Save sentiment keywords as separate sheets in an Excel file
+excel_file = 'sentiment_keywords.xlsx'
+with pd.ExcelWriter(excel_file) as writer:
+    for sentiment in ['negative', 'neutral', 'positive']:
+        keywords_df[keywords_df['sentiment'] == sentiment].to_excel(writer, sheet_name=sentiment, index=False)
+print(f'Sentiment keywords saved as Excel file: {excel_file}')
+
+# Display sentiment keywords as a table grouped by sentiment
+for sentiment in ['negative', 'neutral', 'positive']:
+    print(f"\nTop keywords for {sentiment} sentiment:")
+    print(tabulate(keywords_df[keywords_df['sentiment'] == sentiment], headers='keys', tablefmt='github', showindex=False))
+
+# Example: Predict sentiment for a new review
+new_review = "The product quality is amazing and I love it!"
+new_review_vec = vectorizer.transform([preprocess(new_review)])
+prediction = model.predict(new_review_vec)[0]
+print('Predicted sentiment:', prediction)
+
+# Note: For advanced performance, use deep learning models like LSTM or BERT (with libraries such as TensorFlow, Keras, or Hugging Face Transformers).
+# This example uses classical ML for simplicity and easy setup.
